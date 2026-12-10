@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Расписание 11Б</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0a0a0a; /* Глубокий черный фон */
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .widget {
+    background: #121212; /* Темная карточка */
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    width: 100%;
+    max-width: 440px;
+    overflow: hidden;
+    border: 1px solid #222;
+  }
+
+  .header {
+    background: #1a1a1a;
+    color: #fff;
+    padding: 24px;
+    text-align: center;
+    border-bottom: 2px solid #c2185b; /* Розово-красный акцент */
+  }
+
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+  .header .date { font-size: 14px; color: #e91e63; margin-top: 6px; font-weight: 600; }
+
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid #222;
+    background: #121212;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 12px 4px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #777;
+    cursor: pointer;
+    border: none;
+    background: none;
+    transition: 0.2s;
+    position: relative;
+  }
+
+  .tab:hover { color: #e91e63; }
+  .tab.active { color: #e91e63; }
+  .tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 20%; right: 20%;
+    height: 3px;
+    background: #e91e63;
+    border-radius: 3px 3px 0 0;
+    box-shadow: 0 0 10px rgba(233, 30, 99, 0.5); /* Свечение */
+  }
+
+  .tab.today { font-weight: 800; color: #fff; }
+
+  .list { padding: 8px 0; }
+
+  .lesson {
+    display: flex;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid #1f1f1f;
+    transition: background 0.2s;
+    animation: slide 0.3s ease;
+  }
+
+  @keyframes slide {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .lesson:hover { background: #1a1a1a; }
+  .lesson:last-child { border-bottom: none; }
+
+  .num {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: #2a151a;
+    color: #e91e63;
+    font-weight: 700;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 14px;
+    flex-shrink: 0;
+    border: 1px solid #3d1b25;
+  }
+
+  .info { flex: 1; min-width: 0; }
+
+  .subject {
+    font-size: 15px;
+    font-weight: 600;
+    color: #eee;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .teacher {
+    font-size: 12px;
+    color: #888;
+    margin-top: 4px;
+  }
+
+  .room {
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: #c2185b; /* Розово-красный */
+    padding: 2px 6px;
+    border-radius: 6px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  .time {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ff4081; /* Светло-розовый/красный */
+    background: #2a151a;
+    padding: 4px 8px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    margin-left: 10px;
+    border: 1px solid #3d1b25;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 50px 20px;
+    color: #666;
+    font-size: 14px;
+  }
+
+  .empty .emoji { font-size: 42px; display: block; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<div class="widget">
+  <div class="header">
+    <h1>11Б · Расписание</h1>
+    <div class="date" id="dateLabel"></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="list" id="list"></div>
+</div>
+
+<script>
+/* ====== РАСПИСАНИЕ 11Б ====== 
+   Большая перемена (15 мин) начинается ровно в 12:00 (после 5-го урока). */
+const SCHEDULE = {
+  1: [ // Понедельник
+    { subject: 'Геометрия',                 teacher: 'Пашкова-Сижук О.Г.', room: '3',   time: '08:00' },
+    { subject: 'Алгебра',                   teacher: 'Пашкова-Сижук О.Г.', room: '3',   time: '08:50' },
+    { subject: 'Физика',                    teacher: 'Данилова Н.Е.',      room: '408', time: '09:40' },
+    { subject: 'Информатика',               teacher: 'Рябинина Н.В.',      room: '302', time: '10:30' },
+    { subject: 'Русский язык',              teacher: 'Баскакова И.О.',     room: '206', time: '11:20' }, // заканчивается в 12:00
+    { subject: 'Английский',                teacher: 'Звягинцева Ю.В.',    room: '414', time: '12:15' }, // после большой перемены
+    { subject: 'Литература',                teacher: 'Баскакова И.О.',     room: '206', time: '13:05' },
+    { subject: 'Родной язык (РоВ)',         teacher: 'Юсупова В.Г.',       room: '207', time: '13:55' },
+  ],
+  2: [ // Вторник
+    { subject: 'Физика',                    teacher: 'Данилова Н.Е.',      room: '408', time: '08:00' },
+    { subject: 'Английский',                teacher: 'Звягинцева Ю.В.',    room: '414', time: '08:50' },
+    { subject: 'Физкультура',               teacher: 'Логинова О.Н.',      room: 'Спортзал', time: '09:40' },
+    { subject: 'Алгебра',                   teacher: 'Пашкова-Сижук О.Г.', room: '3',   time: '10:30' },
+    { subject: 'Химия',                     teacher: 'Черненко Л.Н.',      room: '307', time: '11:20' }, // заканчивается в 12:00
+    { subject: 'Литература',                teacher: 'Баскакова И.О.',     room: '206', time: '12:15' },
+  ],
+  3: [ // Среда (ПЕРВОГО УРОКА НЕТ - СДВИГ)
+    { subject: 'Физкультура',               teacher: 'Логинова О.Н.',      room: 'Спортзал', time: '08:50' },
+    { subject: 'Избранные вопросы математики', teacher: 'Пашкова-Сижук О.Г.', room: '3', time: '09:40' },
+    { subject: 'Геометрия',                 teacher: 'Пашкова-Сижук О.Г.', room: '3',   time: '10:30' },
+    { subject: 'Обществознание',            teacher: 'Мурина И.В.',        room: '401', time: '11:20' }, // заканчивается в 12:00
+    { subject: 'История',                   teacher: 'Мурина И.В.',        room: '401', time: '12:15' },
+    { subject: 'Физика',                    teacher: 'Данилова Н.Е.',      room: '408', time: '13:05' },
+    { subject: 'Физика',                    teacher: 'Данилова Н.Е.',      room: '408', time: '13:55' },
+  ],
+  4: [ // Четверг
+    { subject: 'ОБЗР',                      teacher: 'Вдовенко Д.Д.',      room: '4',   time: '08:00' },
+    { subject: 'Алгебра',                   teacher: 'Пашкова-Сижук О.Г.', room: '3',   time: '08:50' },
+    { subject: 'Теория вероятностей',       teacher: 'Пашкова-Сижук О.Г.', room: '3',   time: '09:40' },
+    { subject: 'Русский язык',              teacher: 'Баскакова И.О.',     room: '206', time: '10:30' },
+    { subject: 'Литература',                teacher: 'Баскакова И.О.',     room: '206', time: '11:20' }, // заканчивается в 12:00
+    { subject: 'Физика',                    teacher: 'Данилова Н.Е.',      room: '408', time: '12:15' },
+    { subject: 'Биология',                  teacher: 'Глушакова О.В.',     room: '208', time: '13:05' },
+  ],
+  5: [ // Пятница
+    { subject: 'География',                 teacher: 'Юсупова В.Г.',       room: '207', time: '08:00' },
+    { subject: 'Английский',                teacher: 'Звягинцева Ю.В.',    room: '414', time: '08:50' },
+    { subject: 'Обществознание',            teacher: 'Мурина И.В.',        room: '401', time: '09:40' },
+    { subject: 'История',                   teacher: 'Мурина И.В.',        room: '401', time: '10:30' },
+    { subject: 'Алгебра',                   teacher: 'Пашкова-Сижук О.Г.', room: '3',   time: '11:20' }, // заканчивается в 12:00
+    { subject: 'Геометрия',                 teacher: 'Пашкова-Сижук О.Г.', room: '3',   time: '12:15' },
+  ]
+};
+
+const DAY_NAMES = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const today = new Date().getDay(); // 0..6
+let selectedDay = (today >= 1 && today <= 5) ? today : 1; // если выходной - показываем Пн
+
+const tabsEl = document.getElementById('tabs');
+const listEl = document.getElementById('list');
+const dateLabel = document.getElementById('dateLabel');
+
+/* Кнопки-вкладки (только Пн-Пт) */
+[1,2,3,4,5].forEach(d => {
+  const btn = document.createElement('button');
+  btn.className = 'tab' + (d === selectedDay ? ' active' : '') + (d === today ? ' today' : '');
+  btn.textContent = DAY_NAMES[d];
+  btn.onclick = () => {
+    selectedDay = d;
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', [1,2,3,4,5][i] === d);
+    });
+    render();
+  };
+  tabsEl.appendChild(btn);
+});
+
+/* Подпись с датой */
+function updateDate() {
+  const now = new Date();
+  const diff = selectedDay - now.getDay();
+  const target = new Date(now);
+  target.setDate(now.getDate() + diff);
+  const months = ['января','февраля','марта','апреля','мая','июня',
+                  'июля','августа','сентября','октября','ноября','декабря'];
+  dateLabel.textContent = `${DAY_NAMES[selectedDay]}, ${target.getDate()} ${months[target.getMonth()]}`;
+}
+
+/* Отрисовка списка уроков */
+function render() {
+  updateDate();
+  const lessons = SCHEDULE[selectedDay] || [];
+  listEl.innerHTML = '';
+
+  if (!lessons.length) {
+    listEl.innerHTML = `<div class="empty"><span class="emoji">🎉</span>Уроков нет — отдыхай!</div>`;
+    return;
+  }
+
+  lessons.forEach((l, i) => {
+    const row = document.createElement('div');
+    row.className = 'lesson';
+    row.style.animationDelay = (i * 0.04) + 's';
+    row.innerHTML = `
+      <div class="num">${i + 1}</div>
+      <div class="info">
+        <div class="subject">${l.subject}</div>
+        <div class="teacher">${l.teacher} <span class="room">${l.room}</span></div>
+      </div>
+      <div class="time">${l.time}</div>
+    `;
+    listEl.appendChild(row);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
